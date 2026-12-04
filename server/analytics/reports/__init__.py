@@ -14,13 +14,13 @@ import csv
 from io import StringIO
 import subprocess
 import tempfile
-from os import path
+from os import path, environ
 from base64 import b64encode
 
 from flask import json
 from superdesk.errors import SuperdeskApiError
 from superdesk.timer import timer
-from analytics.common import MIME_TYPES, get_highcharts_cli_path
+from analytics.common import MIME_TYPES, get_highcharts_cli_path, ANALYTICS_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -160,12 +160,23 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
         if width:
             args.extend(["--width", str(width)])
 
+        env = environ.copy()
+        env.update(
+            dict(
+                PUPPETEER_CACHE_DIR=path.join(ANALYTICS_PATH, "puppeteer-cache"),
+                PUPPETEER_ARGS='["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]',
+                HIGHCHARTS_CACHE_PATH="../../highcharts-cache",
+                HIGHCHARTS_VERSION="6.2.0",
+            )
+        )
+
         response = subprocess.run(
             args,
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=10,  # Don't allow process to run for more than 10 seconds,
+            env=env,
         )
 
         if not path.exists(out_file):
