@@ -36,7 +36,14 @@ setup(
     name="superdesk-analytics",
     version="2.11.0rc1",
     package_dir={"": "server"},
-    packages=find_namespace_packages("server"),
+    packages=find_namespace_packages(
+        where="server",
+        include=["analytics", "analytics.*"],
+        exclude=[
+            "analytics.*cache*",
+            "analytics.node_modules*",
+        ],
+    ),
     package_data=package_data,
     include_package_data=True,
     author="Sourcefabric",
