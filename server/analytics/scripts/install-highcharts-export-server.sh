@@ -23,7 +23,7 @@ echo "1. Create persistent directories"
 mkdir -p "$TARGET_CACHE_DIR" "$PUPPETEER_CACHE_DIR"
 
 echo "2. Install highcharts-export-server locally into $ANALYTICS_DIR/node_modules"
-PUPPETEER_SKIP_DOWNLOAD=true npm install --no-save --prefix "$ANALYTICS_DIR" highcharts-export-server@6.0.0
+PUPPETEER_SKIP_DOWNLOAD=true npm install --no-save --prefix "$ANALYTICS_DIR" highcharts-export-server@6.0.0 yauzl
 
 echo "3. Clean up any broken partial folders from earlier failed runs (safe if empty)"
 rm -rf "$PUPPETEER_CACHE_DIR"/chrome "$PUPPETEER_CACHE_DIR"/chrome-headless-shell
