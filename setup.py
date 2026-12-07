@@ -28,7 +28,7 @@ class PostInstallCommand(install):
 
 
 package_data = {
-    "analytics": ["scripts/*.sh"],
+    "analytics": ["scripts/*.sh", "package.json"],
 }
 
 
