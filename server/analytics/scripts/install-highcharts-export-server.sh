@@ -18,7 +18,8 @@ TARGET_CACHE_DIR="$ANALYTICS_DIR/highcharts-cache"
 # Clean up temporary warmup files on exit (whether success or failure)
 WARMUP_JSON="$(mktemp /tmp/warmup.XXXXXX.json)"
 WARMUP_PNG="$(mktemp /tmp/warmup.XXXXXX.png)"
-trap 'rm -f "$WARMUP_JSON" "$WARMUP_PNG"' EXIT
+WARMUP_CFG="$(mktemp /tmp/warmup-cfg.XXXXXX.json)"
+trap 'rm -f "$WARMUP_JSON" "$WARMUP_PNG" "$WARMUP_CFG"' EXIT
 
 echo "1. Create persistent directories"
 mkdir -p "$TARGET_CACHE_DIR" "$PUPPETEER_CACHE_DIR"
@@ -67,11 +68,22 @@ export HIGHCHARTS_CACHE_PATH="../../highcharts-cache"
 
 echo "5. Pre-warm Highcharts 6.2.0 cache using the local binaries"
 echo '{"title":{"text":"Warmup"},"series":[{"data":[1,2,3]}]}' > "$WARMUP_JSON"
+cat << 'EOF' > "$WARMUP_CFG"
+{
+  "puppeteer": {
+    "args": [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage"
+    ]
+  }
+}
+EOF
 "$ANALYTICS_DIR/node_modules/.bin/highcharts-export-server" \
+    --loadConfig "$WARMUP_CFG" \
     --infile "$WARMUP_JSON" \
     --outfile "$WARMUP_PNG" \
-    --noLogo true \
-    --puppeteerArgs=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage
+    --noLogo true
 
 echo "6. Verify artifacts exist and fix permissions for non-root runtime user"
 test -s "$WARMUP_PNG"
