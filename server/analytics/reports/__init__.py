@@ -203,6 +203,7 @@ def _run_highcharts_cli(
         response = subprocess.run(
             args,
             text=True,
+            check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=10,  # Don't allow process to run for more than 10 seconds,
@@ -219,7 +220,10 @@ def _run_highcharts_cli(
         logger.exception(e)
         raise SuperdeskApiError.internalError("'highcharts-export-server' is not installed")
     except subprocess.SubprocessError as e:
-        logger.exception(e)
+        output = getattr(e, "stdout", None)
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        logger.exception("Highcharts CLI failed: %s\nOutput:\n%s", e, output or "<no output>")
         raise SuperdeskApiError.internalError("Failed to run highcharts cli")
 
 
