@@ -1,0 +1,8 @@
+{
+    "private": true,
+    "dependencies": {
+        "highcharts": "^6.2.0",
+        "highcharts-export-server": "^6.0.0",
+        "yauzl": "^3.4.0"
+    }
+}
