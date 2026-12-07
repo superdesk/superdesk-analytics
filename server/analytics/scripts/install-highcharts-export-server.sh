@@ -63,8 +63,7 @@ echo "4. Install puppeteer/browser requirements"
 "$ANALYTICS_DIR/node_modules/.bin/puppeteer" browsers install chrome-headless-shell
 
 # Point HIGHCHARTS_CACHE_PATH relative to the installed package folder
-#  (../../highcharts-cache resolves directly back to $ANALYTICS_DIR/highcharts-cache)
-export HIGHCHARTS_CACHE_PATH="../../highcharts-cache"
+export HIGHCHARTS_CACHE_PATH="$ANALYTICS_DIR/highcharts-cache"
 
 echo "5. Pre-warm Highcharts 6.2.0 cache using the local binaries"
 echo '{"title":{"text":"Warmup"},"series":[{"data":[1,2,3]}]}' > "$WARMUP_JSON"
