@@ -132,7 +132,7 @@ def _get_mimetype_short(mimetype: str):
     elif mimetype == MIME_TYPES.GIF:
         return "gif"
     elif mimetype == MIME_TYPES.JPEG:
-        return "jpg"
+        return "jpeg"
 
 
 def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optional[int] = None):
