@@ -4,6 +4,7 @@ set -x
 
 echo "----------------------------"
 echo "installing highcharts server:"
+
 ANALYTICS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 echo "$ANALYTICS_DIR"
 
@@ -27,6 +28,35 @@ PUPPETEER_SKIP_DOWNLOAD=true npm install --no-save --prefix "$ANALYTICS_DIR" hig
 
 echo "3. Clean up any broken partial folders from earlier failed runs (safe if empty)"
 rm -rf "$PUPPETEER_CACHE_DIR"/chrome "$PUPPETEER_CACHE_DIR"/chrome-headless-shell
+
+if ( . /etc/os-release && [ "$ID" = "ubuntu" ] && [ "$VERSION_ID" = "24.04" ] ); then
+    echo "4a. Install shared libraries required by chrome-headless-shell"
+    apt-get install -y \
+        ca-certificates \
+        fonts-liberation \
+        libasound2t64 \
+        libatk-bridge2.0-0 \
+        libatk1.0-0 \
+        libcairo2 \
+        libcups2 \
+        libdbus-1-3 \
+        libdrm2 \
+        libgbm1 \
+        libglib2.0-0 \
+        libgtk-3-0t64 \
+        libnspr4 \
+        libnss3 \
+        libpango-1.0-0 \
+        libx11-6 \
+        libxcb1 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxext6 \
+        libxfixes3 \
+        libxkbcommon0 \
+        libxrandr2 \
+        xdg-utils
+fi
 
 echo "4. Install puppeteer/browser requirements"
 "$ANALYTICS_DIR/node_modules/.bin/puppeteer" browsers install chrome-headless-shell
