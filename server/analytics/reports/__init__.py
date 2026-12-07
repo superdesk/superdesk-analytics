@@ -142,6 +142,12 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
         if not highcharts_cli:
             raise SuperdeskApiError.internalError("'highcharts-export-server' is not installed")
 
+        puppeteer_args = [
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--disable-dev-shm-usage",
+        ]
+
         args = [
             "node",
             highcharts_cli,
@@ -155,6 +161,7 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
             "1",
             "--type",
             _get_mimetype_short(mimetype),
+            f"--puppeteerArgs={','.join(puppeteer_args)}",
         ]
 
         if width:
