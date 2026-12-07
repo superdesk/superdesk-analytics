@@ -192,7 +192,6 @@ def _run_highcharts_cli(
         env.update(
             dict(
                 PUPPETEER_CACHE_DIR=env.get("PUPPETEER_CACHE_DIR", path.join(ANALYTICS_PATH, "puppeteer-cache")),
-                HIGHCHARTS_CACHE_PATH=env.get("HIGHCHARTS_CACHE_PATH", path.join(ANALYTICS_PATH, "highcharts-cache")),
                 HIGHCHARTS_VERSION=env.get("HIGHCHARTS_VERSION", "6.2.0"),
             )
         )

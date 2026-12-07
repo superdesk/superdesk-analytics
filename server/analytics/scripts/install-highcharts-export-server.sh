@@ -13,8 +13,6 @@ export HIGHCHARTS_FORCE_FETCH="${HIGHCHARTS_FORCE_FETCH:-false}"
 export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR:-$ANALYTICS_DIR/puppeteer-cache}"
 unset HIGHCHARTS_CDN_URL
 
-TARGET_CACHE_DIR="$ANALYTICS_DIR/highcharts-cache"
-
 # Clean up temporary warmup files on exit (whether success or failure)
 WARMUP_JSON="$(mktemp /tmp/warmup.XXXXXX.json)"
 WARMUP_PNG="$(mktemp /tmp/warmup.XXXXXX.png)"
@@ -22,7 +20,7 @@ WARMUP_CFG="$(mktemp /tmp/warmup-cfg.XXXXXX.json)"
 trap 'rm -f "$WARMUP_JSON" "$WARMUP_PNG" "$WARMUP_CFG"' EXIT
 
 echo "1. Create persistent directories"
-mkdir -p "$TARGET_CACHE_DIR" "$PUPPETEER_CACHE_DIR"
+mkdir -p "$PUPPETEER_CACHE_DIR"
 
 echo "2. Install highcharts-export-server locally into $ANALYTICS_DIR/node_modules"
 PUPPETEER_SKIP_DOWNLOAD=true npm install --no-save --prefix "$ANALYTICS_DIR" highcharts-export-server@6.0.0 yauzl
@@ -62,9 +60,6 @@ fi
 echo "4. Install puppeteer/browser requirements"
 "$ANALYTICS_DIR/node_modules/.bin/puppeteer" browsers install chrome-headless-shell
 
-# Point HIGHCHARTS_CACHE_PATH relative to the installed package folder
-export HIGHCHARTS_CACHE_PATH="$ANALYTICS_DIR/highcharts-cache"
-
 echo "5. Pre-warm Highcharts 6.2.0 cache using the local binaries"
 echo '{"title":{"text":"Warmup"},"series":[{"data":[1,2,3]}]}' > "$WARMUP_JSON"
 cat << 'EOF' > "$WARMUP_CFG"
@@ -86,11 +81,10 @@ EOF
 
 echo "6. Verify artifacts exist and fix permissions for non-root runtime user"
 test -s "$WARMUP_PNG"
-test -n "$(ls -A "$TARGET_CACHE_DIR")"
 test -n "$(ls -A "$PUPPETEER_CACHE_DIR")"
 
 echo "7. Making sure files are readable/executable by all users"
-chmod -R a+rX "$TARGET_CACHE_DIR" "$PUPPETEER_CACHE_DIR" "$ANALYTICS_DIR/node_modules"
+chmod -R a+rX "$PUPPETEER_CACHE_DIR" "$ANALYTICS_DIR/node_modules"
 
 echo "Done installing highcharts server"
 echo "---------------------------------"
