@@ -63,9 +63,12 @@ def generate_from_highcharts(
         with timer("generate_highcharts_report_file"), tempfile.TemporaryDirectory() as tmpdir:
             in_file = f"{tmpdir}/infile"
             out_file = f"{tmpdir}/outfile"
+            conf_file = f"{tmpdir}/conffile"
+            temp_dir = f"{tmpdir}/puppeteer_profile"
 
             _write_options_to_file(options, in_file)
-            _run_highcharts_cli(in_file, out_file, mimetype, width)
+            _write_puppeteer_args_to_file(conf_file)
+            _run_highcharts_cli(in_file, out_file, conf_file, mimetype, temp_dir, width)
             output = _load_report_from_file(out_file)
 
             return b64encode(output) if base64 else output
@@ -122,6 +125,27 @@ def _write_options_to_file(options: Dict[str, Any], in_file: str):
         raise SuperdeskApiError.internalError("Failed to write highcharts options to file")
 
 
+def _write_puppeteer_args_to_file(conf_file: str):
+    try:
+        with open(conf_file, "w") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "puppeteer": {
+                            "args": [
+                                "--no-sandbox",
+                                "--disable-setuid-sandbox",
+                                "--disable-dev-shm-usage"
+                            ]
+                        }
+                    }
+                )
+            )
+    except IOError as e:
+        logger.exception(e)
+        raise SuperdeskApiError.internalError("Failed to write highcharts puppeteer config to file")
+
+
 def _get_mimetype_short(mimetype: str):
     if mimetype == MIME_TYPES.PNG:
         return "png"
@@ -135,22 +159,20 @@ def _get_mimetype_short(mimetype: str):
         return "jpeg"
 
 
-def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optional[int] = None):
+def _run_highcharts_cli(
+    in_file: str, out_file: str, conf_file: str, mimetype: str, temp_dir: str, width: Optional[int] = None
+):
     try:
         highcharts_cli = get_highcharts_cli_path()
 
         if not highcharts_cli:
             raise SuperdeskApiError.internalError("'highcharts-export-server' is not installed")
 
-        puppeteer_args = [
-            "--no-sandbox",
-            "--disable-setuid-sandbox",
-            "--disable-dev-shm-usage",
-        ]
-
         args = [
             "node",
             highcharts_cli,
+            "--loadConfig",
+            conf_file,
             "--infile",
             in_file,
             "--outfile",
@@ -161,7 +183,6 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
             "1",
             "--type",
             _get_mimetype_short(mimetype),
-            f"--puppeteerArgs={','.join(puppeteer_args)}",
         ]
 
         if width:
@@ -170,12 +191,14 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
         env = environ.copy()
         env.update(
             dict(
-                PUPPETEER_CACHE_DIR=path.join(ANALYTICS_PATH, "puppeteer-cache"),
-                PUPPETEER_ARGS='["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]',
-                HIGHCHARTS_CACHE_PATH="../../highcharts-cache",
-                HIGHCHARTS_VERSION="6.2.0",
+                PUPPETEER_CACHE_DIR=env.get("PUPPETEER_CACHE_DIR", path.join(ANALYTICS_PATH, "puppeteer-cache")),
+                HIGHCHARTS_CACHE_PATH=env.get("HIGHCHARTS_CACHE_PATH", "../../highcharts-cache"),
+                HIGHCHARTS_VERSION=env.get("HIGHCHARTS_VERSION", "6.2.0"),
             )
         )
+
+        if temp_dir:
+            env["PUPPETEER_TEMP_DIR"] = temp_dir
 
         response = subprocess.run(
             args,
