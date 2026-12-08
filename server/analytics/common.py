@@ -152,10 +152,7 @@ def get_highcharts_cli_path():
         "node_modules/.bin/highcharts-export-server",
     )
 
-    if path.exists(highcharts_cli_path):
-        return highcharts_cli_path
-
-    return shutil.which("highcharts-export-server")
+    return highcharts_cli_path if path.exists(highcharts_cli_path) else None
 
 
 def get_cv_by_qcode(name, field=None):

@@ -14,13 +14,13 @@ import csv
 from io import StringIO
 import subprocess
 import tempfile
-from os import path
+from os import path, environ
 from base64 import b64encode
 
 from flask import json
 from superdesk.errors import SuperdeskApiError
 from superdesk.timer import timer
-from analytics.common import MIME_TYPES, get_highcharts_cli_path
+from analytics.common import MIME_TYPES, get_highcharts_cli_path, ANALYTICS_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -63,9 +63,10 @@ def generate_from_highcharts(
         with timer("generate_highcharts_report_file"), tempfile.TemporaryDirectory() as tmpdir:
             in_file = f"{tmpdir}/infile"
             out_file = f"{tmpdir}/outfile"
+            temp_dir = f"{tmpdir}/puppeteer_profile"
 
             _write_options_to_file(options, in_file)
-            _run_highcharts_cli(in_file, out_file, mimetype, width)
+            _run_highcharts_cli(in_file, out_file, mimetype, temp_dir, width)
             output = _load_report_from_file(out_file)
 
             return b64encode(output) if base64 else output
@@ -132,10 +133,10 @@ def _get_mimetype_short(mimetype: str):
     elif mimetype == MIME_TYPES.GIF:
         return "gif"
     elif mimetype == MIME_TYPES.JPEG:
-        return "jpg"
+        return "jpeg"
 
 
-def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optional[int] = None):
+def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, temp_dir: str, width: Optional[int] = None):
     try:
         highcharts_cli = get_highcharts_cli_path()
 
@@ -143,8 +144,9 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
             raise SuperdeskApiError.internalError("'highcharts-export-server' is not installed")
 
         args = [
-            "node",
-            highcharts_cli,
+            "node_modules/.bin/highcharts-export-server",
+            "--loadConfig",
+            ".highcharts-export-server.config.json",
             "--infile",
             in_file,
             "--outfile",
@@ -160,12 +162,27 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
         if width:
             args.extend(["--width", str(width)])
 
+        env = environ.copy()
+        env.update(
+            dict(
+                PUPPETEER_CACHE_DIR=env.get("PUPPETEER_CACHE_DIR", path.join(ANALYTICS_PATH, "puppeteer-cache")),
+                HIGHCHARTS_VERSION="6.2.0",
+                HIGHCHARTS_USE_NPM="true",
+            )
+        )
+
+        if temp_dir:
+            env["PUPPETEER_TEMP_DIR"] = temp_dir
+
         response = subprocess.run(
             args,
             text=True,
+            check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=10,  # Don't allow process to run for more than 10 seconds,
+            env=env,
+            cwd=ANALYTICS_PATH,
         )
 
         if not path.exists(out_file):
@@ -178,7 +195,10 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, width: Optio
         logger.exception(e)
         raise SuperdeskApiError.internalError("'highcharts-export-server' is not installed")
     except subprocess.SubprocessError as e:
-        logger.exception(e)
+        output = getattr(e, "stdout", None)
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        logger.exception("Highcharts CLI failed: %s\nOutput:\n%s", e, output or "<no output>")
         raise SuperdeskApiError.internalError("Failed to run highcharts cli")
 
 
