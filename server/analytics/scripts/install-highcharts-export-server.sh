@@ -13,6 +13,8 @@ export HIGHCHARTS_VERSION=6.2.0
 export HIGHCHARTS_FORCE_FETCH=false
 export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR:-$ANALYTICS_DIR/puppeteer-cache}"
 export HIGHCHARTS_USE_NPM=true
+export HIGHCHARTS_CORE_SCRIPTS=highcharts
+export HIGHCHARTS_MODULE_SCRIPTS=
 unset HIGHCHARTS_CDN_URL
 
 # Clean up temporary warmup files on exit (whether success or failure)
@@ -63,8 +65,13 @@ node_modules/.bin/puppeteer browsers install chrome-headless-shell
 
 echo "5. Pre-warm Highcharts 6.2.0 cache using the local binaries"
 echo '{"title":{"text":"Warmup"},"series":[{"data":[1,2,3]}]}' > "$WARMUP_JSON"
-cat << 'EOF' > node_modules/.bin/highcharts-export-server.config
+cat << 'EOF' > .highcharts-export-server.config.json
 {
+  "highcharts": {
+    "useNpm": true,
+    "coreScripts": ["highcharts"],
+    "moduleScripts": []
+  },
   "puppeteer": {
     "args": [
       "--no-sandbox",
@@ -75,7 +82,7 @@ cat << 'EOF' > node_modules/.bin/highcharts-export-server.config
 }
 EOF
 node_modules/.bin/highcharts-export-server \
-    --loadConfig node_modules/.bin/highcharts-export-server.config \
+    --loadConfig .highcharts-export-server.config.json \
     --infile "$WARMUP_JSON" \
     --outfile "$WARMUP_PNG" \
     --noLogo true

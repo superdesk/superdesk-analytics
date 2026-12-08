@@ -146,7 +146,7 @@ def _run_highcharts_cli(in_file: str, out_file: str, mimetype: str, temp_dir: st
         args = [
             "node_modules/.bin/highcharts-export-server",
             "--loadConfig",
-            "node_modules/.bin/highcharts-export-server.config",
+            ".highcharts-export-server.config.json",
             "--infile",
             in_file,
             "--outfile",
