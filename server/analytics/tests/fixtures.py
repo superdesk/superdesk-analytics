@@ -80,7 +80,7 @@ FIXTURES = {
         {"is_active": True, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
         {"is_active": True, "qcode": "ncostat:notdec", "name": "coverage not decided yet", "label": "On merit"},
         {"is_active": True, "qcode": "ncostat:notint", "name": "coverage not intended", "label": "Not planned"},
-        {"is_active": True, "qcode": "ncostat:onreq", "name": "coverage upon request", "label": "On request"}
+        {"is_active": True, "qcode": "ncostat:onreq", "name": "coverage upon request", "label": "On request"},
     ],
     "genre": [
         {"is_active": True, "name": "Article (news)", "qcode": "Article"},
@@ -105,6 +105,6 @@ FIXTURES = {
         {"is_active": True, "name": "Market Close", "qcode": "Market Close"},
         {"is_active": True, "name": "Market Report", "qcode": "Market Report"},
         {"is_active": True, "name": "Review", "qcode": "Review"},
-        {"is_active": True, "name": "Preview", "qcode": "Preview"}
-    ]
+        {"is_active": True, "name": "Preview", "qcode": "Preview"},
+    ],
 }
