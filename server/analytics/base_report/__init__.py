@@ -8,9 +8,9 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
-from eve_elastic.elastic import set_filters, ElasticCursor
+from eve_elastic.elastic import set_filters
 
-from superdesk.core import json, get_app_config, get_current_app
+from superdesk.core import json, get_config, get_current_app
 from superdesk.resource_fields import ITEMS
 from superdesk import get_resource_service, es_utils
 from superdesk.resource import Resource
@@ -49,6 +49,11 @@ class BaseReportResource(Resource):
             "type": "list",
             "required": False,
             "schema": {"type": "dict", "schema": {}, "allow_unknown": True},
+        },
+        "_items": {
+            "type": "list",
+            "required": False,
+            "schema": {"type": "dict", "allow_unknown": True},
         },
     }
 
@@ -279,7 +284,7 @@ class BaseReportService(SearchService):
         filters = self._get_filters(types, excluded_stages)
 
         # if the system has a setting value for the maximum search depth then apply the filter
-        max_search_depth = get_app_config("MAX_SEARCH_DEPTH")
+        max_search_depth = get_config(int, "MAX_SEARCH_DEPTH")
         if max_search_depth != -1:
             query["terminate_after"] = max_search_depth
 
@@ -336,7 +341,7 @@ class BaseReportService(SearchService):
         return ListCursor(report if isinstance(report, list) else [report])
 
     def get_utc_offset(self):
-        return get_timezone_offset(get_app_config("DEFAULT_TIMEZONE"), utcnow())
+        return get_timezone_offset(get_config(str, "DEFAULT_TIMEZONE"), utcnow())
 
     def format_date(self, date, end_of_day=False):
         time_suffix = "T23:59:59" if end_of_day else "T00:00:00"
@@ -552,7 +557,7 @@ class BaseReportService(SearchService):
         params = args.get("params") or {}
 
         query_funcs = self._get_es_query_funcs()
-        query = {"must": [], "must_not": [], "sort": [], "should": []}
+        query: dict = {"must": [], "must_not": [], "sort": [], "should": []}
 
         self._es_base_query(query, params)
 
@@ -589,6 +594,9 @@ class BaseReportService(SearchService):
                 }
             }
         }
+
+        if "include_items" in args and int(args["include_items"]) and not query.get("size"):
+            query["size"] = get_config(int, "PAGINATION_DEFAULT")
 
         query_keys = query.keys()
 
