@@ -174,5 +174,5 @@ async def step_impl_then_get_stats_for_item(context):
 async def step_impl_given_the_test_vocabularies(context, resource):
     async with context.app.test_request_context(context.app.config["URL_PREFIX"]):
         service = get_resource_service("vocabularies")
-        await service.delete_async({})
+        await service.delete_async({"_id": resource})
         await service.post_async([{"_id": resource, "items": FIXTURES[resource]}])

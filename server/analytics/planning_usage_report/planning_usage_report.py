@@ -8,6 +8,10 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
+from eve_elastic.elastic import fix_query
+
+from superdesk.core import get_current_async_app
+from superdesk.eve_async import ElasticAsyncEveCursor
 from superdesk import get_resource_service
 from superdesk.resource import Resource
 
@@ -40,11 +44,16 @@ class PlanningUsageReportResource(Resource):
             "required": False,
             "schema": {"type": "dict", "schema": {}, "allow_unknown": True},
         },
+        "_items": {
+            "type": "list",
+            "required": False,
+            "schema": {"type": "dict", "allow_unknown": True},
+        },
     }
 
 
 class PlanningUsageReportService(BaseReportService):
-    repos = ["events", "planning", "assignments"]
+    repos = ["unified_planning", "assignments"]
     date_filter_field = "_created"
     aggregations = {
         "events": {
@@ -85,6 +94,18 @@ class PlanningUsageReportService(BaseReportService):
             },
         },
     }
+
+    async def run_search(self, query: dict, types: list[str]):
+        response = await get_current_async_app().elastic.search_async(types, fix_query(query))
+
+        docs: list[dict] = []
+        for hit in (response.get("hits") or {}).get("hits") or []:
+            source = hit.get("_source") or {}
+            source["_id"] = hit.get("_id")
+            source.setdefault("_type", source.pop("_resource", None))
+            docs.append(source)
+
+        return ElasticAsyncEveCursor(response, docs)
 
     def _get_filters(self, repos, invisible_stages):
         return None
