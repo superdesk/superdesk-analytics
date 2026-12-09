@@ -287,7 +287,7 @@ class BaseReportService(SearchService):
             set_filters(query, filters)
 
         self.get_custom_aggs_query(query, aggs)
-        docs = await self.elastic_async.search(query, types, params={})
+        docs = await self.run_search(query, types)
 
         app = get_current_app().as_any()
         for resource in types:
@@ -296,6 +296,9 @@ class BaseReportService(SearchService):
             getattr(app, "on_fetched_resource_%s" % resource)(response)
 
         return docs
+
+    async def run_search(self, query: dict, types: list[str]):
+        return await self.elastic_async.search(query, types, params={})
 
     async def get_async(self, req, **lookup):
         args = self._get_request_or_lookup(req, **lookup)
