@@ -8,6 +8,7 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
+from inspect import isawaitable
 from eve_elastic.elastic import set_filters
 
 from superdesk.core import json, get_config, get_current_app
@@ -297,8 +298,12 @@ class BaseReportService(SearchService):
         app = get_current_app().as_any()
         for resource in types:
             response = {ITEMS: [doc async for doc in docs if doc["_type"] == resource]}
-            getattr(app, "on_fetched_resource")(resource, response)
-            getattr(app, "on_fetched_resource_%s" % resource)(response)
+            if response := getattr(app, "on_fetched_resource")(resource, response):
+                if isawaitable(response):
+                    await response
+            if response := getattr(app, "on_fetched_resource_%s" % resource)(response):
+                if isawaitable(response):
+                    await response
 
         return docs
 
