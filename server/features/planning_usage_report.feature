@@ -336,3 +336,137 @@ Feature: Planning Usage Report
             ]
         }]}
         """
+
+    @auth
+    Scenario: Filters resources by repos param
+        When we post to "/events"
+        """
+        [{
+            "name": "Test Event",
+            "dates": {
+                "start": "2050-11-21T12:00:00+0000",
+                "end": "2050-11-21T17:00:00+0000"
+            },
+            "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                "planning": {
+                    "slugline": "Slugger",
+                    "g2_content_type": "text"
+                },
+                "assigned_to": {
+                    "desk": "#desks._id#",
+                    "user": "#CONTEXT_USER_ID#"
+                },
+                "workflow_status": "draft"
+            }]
+        }]
+        """
+        Then we get OK response
+        When we post to "/planning"
+        """
+        [{
+            "name": "Test Planning",
+            "slugline": "Slugger",
+            "planning_date": "2029-11-21T14:00:00.000Z",
+            "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                "planning": {
+                    "slugline": "Slugger",
+                    "g2_content_type": "text"
+                },
+                "assigned_to": {
+                    "desk": "#desks._id#",
+                    "user": "#CONTEXT_USER_ID#"
+                },
+                "workflow_status": "draft"
+            }, {
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                "planning": {
+                    "slugline": "Slugger",
+                    "g2_content_type": "text"
+                },
+                "workflow_status": "draft"
+            }]
+        }]
+        """
+        Then we get OK response
+        When we get "/planning_usage_report?params={"min": 0}"
+        Then we get list with 1 items
+        """
+        {"_items": [{
+            "group": {
+                "#CONTEXT_USER_ID#": {
+                    "events": 1,
+                    "planning": 1,
+                    "coverages": 3,
+                    "assignments": 2
+                }
+            },
+            "subgroup": {
+                "events": 1,
+                "planning": 1,
+                "coverages": 3,
+                "assignments": 2
+            }
+        }]}
+        """
+        When we get "/planning_usage_report?params={"min": 0, "repos": {"events": 1}}"
+        Then we get list with 1 items
+        """
+        {"_items": [{
+            "group": {
+                "#CONTEXT_USER_ID#": {
+                    "events": 1,
+                    "planning": 0,
+                    "coverages": 1,
+                    "assignments": 0
+                }
+            },
+            "subgroup": {
+                "events": 1,
+                "planning": 0,
+                "coverages": 1,
+                "assignments": 0
+            }
+        }]}
+        """
+        When we get "/planning_usage_report?params={"min": 0, "repos": {"events": 1, "assignments": 1}}"
+        Then we get list with 1 items
+        """
+        {"_items": [{
+            "group": {
+                "#CONTEXT_USER_ID#": {
+                    "events": 1,
+                    "planning": 0,
+                    "coverages": 1,
+                    "assignments": 2
+                }
+            },
+            "subgroup": {
+                "events": 1,
+                "planning": 0,
+                "coverages": 1,
+                "assignments": 2
+            }
+        }]}
+        """
+        When we get "/planning_usage_report?params={"min": 0, "repos": {"planning": 1}}"
+        Then we get list with 1 items
+        """
+        {"_items": [{
+            "group": {
+                "#CONTEXT_USER_ID#": {
+                    "events": 0,
+                    "planning": 1,
+                    "coverages": 2,
+                    "assignments": 0
+                }
+            },
+            "subgroup": {
+                "events": 0,
+                "planning": 1,
+                "coverages": 2,
+                "assignments": 0
+            }
+        }]}
+        """

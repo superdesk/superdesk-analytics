@@ -53,7 +53,7 @@ class PlanningUsageReportResource(Resource):
 
 
 class PlanningUsageReportService(BaseReportService):
-    repos = ["unified_planning", "assignments"]
+    repos = ["events", "planning", "assignments"]
     date_filter_field = "_created"
     aggregations = {
         "events": {
@@ -96,7 +96,21 @@ class PlanningUsageReportService(BaseReportService):
     }
 
     async def run_search(self, query: dict, types: list[str]):
-        response = await get_current_async_app().elastic.search_async(types, fix_query(query))
+        indexes = self._get_resource_names(types)
+        es_query = fix_query(query)
+        type_filters: list[str] = []
+
+        if "events" in types:
+            type_filters.append("event")
+        if "planning" in types:
+            type_filters.append("planning")
+        if "assignments" in types:
+            type_filters.append("assignment")
+
+        if type_filters:
+            es_query["query"]["bool"]["filter"].append({"terms": {"type": type_filters}})
+
+        response = await get_current_async_app().elastic.search_async(indexes, es_query)
 
         docs: list[dict] = []
         for hit in (response.get("hits") or {}).get("hits") or []:
@@ -106,6 +120,16 @@ class PlanningUsageReportService(BaseReportService):
             docs.append(source)
 
         return ElasticAsyncEveCursor(response, docs)
+
+    def _get_resource_names(self, repos: list[str]) -> list[str]:
+        # Replace "events" and/or "planning" with a single "unified_planning" in the list of repos
+
+        targets = {"events", "planning"}
+
+        return (
+            repos if not targets & set(repos)
+            else list((set(repos) - targets) | {"unified_planning"})
+        )
 
     def _get_filters(self, repos, invisible_stages):
         return None
