@@ -8,6 +8,10 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
+from eve_elastic.elastic import fix_query
+
+from superdesk.core import get_current_async_app
+from superdesk.eve_async import ElasticAsyncEveCursor
 from superdesk import get_resource_service
 from superdesk.resource import Resource
 
@@ -39,6 +43,11 @@ class PlanningUsageReportResource(Resource):
             "type": "list",
             "required": False,
             "schema": {"type": "dict", "schema": {}, "allow_unknown": True},
+        },
+        "_items": {
+            "type": "list",
+            "required": False,
+            "schema": {"type": "dict", "allow_unknown": True},
         },
     }
 
@@ -85,6 +94,39 @@ class PlanningUsageReportService(BaseReportService):
             },
         },
     }
+
+    async def run_search(self, query: dict, types: list[str]):
+        indexes = self._get_resource_names(types)
+        es_query = fix_query(query)
+        type_filters: list[str] = []
+
+        if "events" in types:
+            type_filters.append("event")
+        if "planning" in types:
+            type_filters.append("planning")
+        if "assignments" in types:
+            type_filters.append("assignment")
+
+        if type_filters:
+            es_query["query"]["bool"]["filter"].append({"terms": {"type": type_filters}})
+
+        response = await get_current_async_app().elastic.search_async(indexes, es_query)
+
+        docs: list[dict] = []
+        for hit in (response.get("hits") or {}).get("hits") or []:
+            source = hit.get("_source") or {}
+            source["_id"] = hit.get("_id")
+            source.setdefault("_type", source.pop("_resource", None))
+            docs.append(source)
+
+        return ElasticAsyncEveCursor(response, docs)
+
+    def _get_resource_names(self, repos: list[str]) -> list[str]:
+        # Replace "events" and/or "planning" with a single "unified_planning" in the list of repos
+
+        targets = {"events", "planning"}
+
+        return repos if not targets & set(repos) else list((set(repos) - targets) | {"unified_planning"})
 
     def _get_filters(self, repos, invisible_stages):
         return None
