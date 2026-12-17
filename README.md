@@ -1,3 +1,4 @@
+.
 # Superdesk Analytics
 _Jan 2017_
 
