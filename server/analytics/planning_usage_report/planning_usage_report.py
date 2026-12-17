@@ -126,10 +126,7 @@ class PlanningUsageReportService(BaseReportService):
 
         targets = {"events", "planning"}
 
-        return (
-            repos if not targets & set(repos)
-            else list((set(repos) - targets) | {"unified_planning"})
-        )
+        return repos if not targets & set(repos) else list((set(repos) - targets) | {"unified_planning"})
 
     def _get_filters(self, repos, invisible_stages):
         return None
