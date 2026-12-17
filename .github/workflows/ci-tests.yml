@@ -28,11 +28,12 @@ jobs:
               - "27017:27017"
 
       elastic:
-          image: elasticsearch:${{ matrix.elastic }}
+          image: docker.elastic.co/elasticsearch/elasticsearch:${{ matrix.elastic }}
           ports:
               - "9200:9200"
           env:
             discovery.type: single-node
+            xpack.security.enabled: false
     env:
       SERVER: true
       OPENSSL_CONF: /dev/null  # fixes phantomjs error
