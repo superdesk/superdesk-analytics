@@ -327,7 +327,7 @@ class Chart:
         :param str field: Name of the field to get translations for
         """
 
-        return self.translations[(field or "").replace(".", "_")] or {}
+        return self.translations.get((field or "").replace(".", "_")) or {}
 
     def get_translation_title(self, field):
         """Helper function to get the translated title for a field
