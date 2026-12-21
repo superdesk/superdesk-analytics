@@ -1,4 +1,4 @@
-from setuptools import setup, find_packages
+from setuptools import setup, find_namespace_packages
 from setuptools.command.develop import develop
 from setuptools.command.install import install
 from subprocess import check_call
@@ -28,7 +28,7 @@ class PostInstallCommand(install):
 
 
 package_data = {
-    "analytics": ["scripts/*.sh"],
+    "analytics": ["scripts/*.sh", "package.json"],
 }
 
 
@@ -36,7 +36,14 @@ setup(
     name="superdesk-analytics",
     version="2.11.0rc1",
     package_dir={"": "server"},
-    packages=find_packages("server"),
+    packages=find_namespace_packages(
+        where="server",
+        include=["analytics", "analytics.*"],
+        exclude=[
+            "analytics.*cache*",
+            "analytics.node_modules*",
+        ],
+    ),
     package_data=package_data,
     include_package_data=True,
     author="Sourcefabric",
