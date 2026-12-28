@@ -31,8 +31,14 @@ from .fixtures import FIXTURES
 @then("we get {total_count} charts")
 @async_run_until_complete
 async def step_impl_then_get_charts(context, total_count):
-    assert_200(context.response)
-    data = await get_json_data(context.response)
+    await assert_200(context.response)
+
+    try:
+        data = await get_json_data(context.response)
+    except Exception:
+        await fail_and_print_body_async(context.response, "response is not valid json")
+        return
+
     int_count = int(total_count)
     report = (data.get("_items") or [{}])[0]
     num_reports = len(report.get("highcharts"))
@@ -40,13 +46,6 @@ async def step_impl_then_get_charts(context, total_count):
     assert int_count == num_reports, "Number of charts not equal. {} != {}".format(int_count, num_reports)
 
     if context.text:
-        try:
-            response_data = json.loads(context.response.get_data())
-        except Exception:
-            await fail_and_print_body_async(context.response, "response is not valid json")
-            return
-
-        report = (response_data.get("_items") or [{}])[0]
         context_data = json.loads(apply_placeholders(context, context.text))
 
         chart_index = 0
@@ -69,7 +68,7 @@ async def step_impl_then_get_charts(context, total_count):
                     )
 
             chart_index += 1
-        return response_data
+        return data
 
 
 @when("we generate stats from archive history")
